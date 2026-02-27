@@ -1,0 +1,47 @@
+/* ============================================================================
+   ADSL (Agent Domain Specific Language)
+   Formal Grammar Specification (W3C EBNF format)
+   Version: 0.1 (Draft)
+   ============================================================================ */
+
+/* 1. Core Structure */
+program         ::= WS? statement* EOF
+statement       ::= (call_stmt | if_stmt | while_stmt | sub_def | var_decl | error_stmt) WS?
+
+/* 2. Statements & Declarations */
+var_decl        ::= "var" WS identifier WS "=" WS string_literal
+error_stmt      ::= "on_error:" WS ( "HALT" | "RAISE" | "RETRY(max=" [0-9]+ ")" )
+
+/* 3. Subroutines */
+/* e.g., sub process_item(input: "scope/item.json") -> "scope/out.json" { ... } */
+sub_def         ::= "sub" WS identifier WS "(" WS input_list WS ")" WS "->" WS file_list WS "{" WS statement* "}"
+
+/* 4. Control Flow */
+/* e.g., if call check_state(input: "state.json") { ... } else { ... } */
+if_stmt         ::= "if" WS condition_call WS "{" WS statement* "}" (WS "else" WS "{" WS statement* "}")?
+
+/* e.g., while call check_state(input: "state.json") { ... } */
+while_stmt      ::= "while" WS condition_call WS "{" WS statement* "}"
+
+/* 5. Agent Invocations */
+/* Standard agent call with explicit inputs and outputs */
+/* e.g., call agent_name(input: "varA", "varB") -> output: "res" */
+call_stmt       ::= "call" WS agent_id WS "(" WS input_list WS ")" WS "->" WS "output:" WS file_list
+
+/* Condition agent call (omits output binding as it returns {"result": bool}) */
+/* e.g., call condition_agent(input: "state.json") */
+condition_call  ::= "call" WS agent_id WS "(" WS input_list WS ")"
+
+/* 6. Parameters and Arguments */
+input_list      ::= ("input:" WS)? file_ref (WS "," WS file_ref)*
+file_list       ::= file_ref (WS "," WS file_ref)*
+file_ref        ::= string_literal | identifier
+
+/* 7. Lexical Elements */
+agent_id        ::= identifier
+identifier      ::= [a-zA-Z_] [a-zA-Z0-9_]*
+string_literal  ::= '"' [^"]* '"'
+
+/* Whitespace (spaces, tabs, newlines) */
+WS              ::= [ \t\r\n]+
+EOF             ::= $
